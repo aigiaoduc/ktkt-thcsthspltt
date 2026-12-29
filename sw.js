@@ -1,7 +1,7 @@
 /* Service worker — ưu tiên bản mới: HTML/JS/CSS luôn hỏi mạng trước,
    ảnh/font dùng bản đã lưu để mở nhanh và xem được khi mất mạng.
    Khi sửa nội dung, tăng số VERSION bên dưới để máy người dùng nhận bản mới. */
-var VERSION = "khkt-kon-tum-2027-v1.2.0";
+var VERSION = "khkt-kon-tum-2027-v1.3.2";
 /* Chỉ nạp sẵn phần thiết yếu của trang chủ để đông người mở cùng lúc vẫn nhẹ.
    Ảnh sơ đồ, văn bản, quán xá… tải lười (lazy) khi cuộn/bấm tới rồi mới lưu cache. */
 var CORE = [

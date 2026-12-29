@@ -63,11 +63,43 @@
     <div class="hero-grid">
       <div class="count-card" aria-label="Đếm ngược tới ngày thi">
         <p class="count-label" id="count-label">Còn lại tới ngày khai mạc</p>
-        <div class="count-nums" id="count-nums" role="timer" aria-live="off">
-          <div><strong id="cd-d">–</strong><span>ngày</span></div>
-          <div><strong id="cd-h">–</strong><span>giờ</span></div>
-          <div><strong id="cd-m">–</strong><span>phút</span></div>
-          <div><strong id="cd-s">–</strong><span>giây</span></div>
+        <div class="flip-clock" id="count-nums" role="timer" aria-label="Đồng hồ đếm ngược tới ngày khai mạc">
+          <div class="flip-unit">
+            <div class="flip" data-flip="d" aria-hidden="true">
+              <div class="flip-half flip-top"><span>––</span></div>
+              <div class="flip-half flip-bottom"><span>––</span></div>
+              <div class="flip-leaf flip-leaf-top"><span>––</span></div>
+              <div class="flip-leaf flip-leaf-bottom"><span>––</span></div>
+            </div>
+            <span class="flip-label">Ngày</span>
+          </div>
+          <div class="flip-unit">
+            <div class="flip" data-flip="h" aria-hidden="true">
+              <div class="flip-half flip-top"><span>––</span></div>
+              <div class="flip-half flip-bottom"><span>––</span></div>
+              <div class="flip-leaf flip-leaf-top"><span>––</span></div>
+              <div class="flip-leaf flip-leaf-bottom"><span>––</span></div>
+            </div>
+            <span class="flip-label">Giờ</span>
+          </div>
+          <div class="flip-unit">
+            <div class="flip" data-flip="m" aria-hidden="true">
+              <div class="flip-half flip-top"><span>––</span></div>
+              <div class="flip-half flip-bottom"><span>––</span></div>
+              <div class="flip-leaf flip-leaf-top"><span>––</span></div>
+              <div class="flip-leaf flip-leaf-bottom"><span>––</span></div>
+            </div>
+            <span class="flip-label">Phút</span>
+          </div>
+          <div class="flip-unit">
+            <div class="flip" data-flip="s" aria-hidden="true">
+              <div class="flip-half flip-top"><span>––</span></div>
+              <div class="flip-half flip-bottom"><span>––</span></div>
+              <div class="flip-leaf flip-leaf-top"><span>––</span></div>
+              <div class="flip-leaf flip-leaf-bottom"><span>––</span></div>
+            </div>
+            <span class="flip-label">Giây</span>
+          </div>
         </div>
         <p class="next-milestone" id="next-milestone"></p>
       </div>

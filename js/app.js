@@ -70,20 +70,64 @@
     if (b) copyText(b.getAttribute("data-copy"), "Đã sao chép địa chỉ.");
   });
 
-  /* ---------- Đếm ngược + mốc gần nhất ---------- */
+  /* ---------- Đếm ngược kiểu đồng hồ lật + mốc gần nhất ---------- */
   var start = new Date(D.contestStart).getTime();
   function pad(n) { return (n < 10 ? "0" : "") + n; }
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var flips = {};
+  $$("[data-flip]").forEach(function (el) {
+    flips[el.getAttribute("data-flip")] = {
+      root: el,
+      top: $(".flip-top span", el), bottom: $(".flip-bottom span", el),
+      leafTop: $(".flip-leaf-top", el), leafBottom: $(".flip-leaf-bottom", el),
+      leafTopText: $(".flip-leaf-top span", el), leafBottomText: $(".flip-leaf-bottom span", el),
+      value: null, anims: []
+    };
+  });
+  function setFlip(unit, value) {
+    var f = flips[unit]; if (!f || f.value === value) return;
+    var old = f.value; f.value = value;
+    f.anims.forEach(function (a) { a.cancel(); }); f.anims = [];
+    f.root.classList.remove("flipping");
+    if (old === null || reduceMotion || !f.root.animate) {
+      f.top.textContent = value; f.bottom.textContent = value;
+      f.leafTopText.textContent = value; f.leafBottomText.textContent = value;
+      return;
+    }
+    /* Lá trên mang số cũ lật xuống, lộ số mới ở nửa trên;
+       lá dưới mang số mới rơi xuống nửa dưới — như bảng tỷ số để bàn. */
+    f.top.textContent = value;
+    f.bottom.textContent = old;
+    f.leafTopText.textContent = old;
+    f.leafBottomText.textContent = value;
+    f.root.classList.add("flipping");
+    var half = 270;
+    var a1 = f.leafTop.animate(
+      [{ transform: "rotateX(0deg)", filter: "brightness(1)" },
+       { transform: "rotateX(-90deg)", filter: "brightness(.55)" }],
+      { duration: half, easing: "cubic-bezier(.55,.06,.68,.19)", fill: "forwards" });
+    var a2 = f.leafBottom.animate(
+      [{ transform: "rotateX(90deg)", filter: "brightness(.5)" },
+       { transform: "rotateX(0deg)", filter: "brightness(1)" }],
+      { duration: half, delay: half, easing: "cubic-bezier(.22,.61,.36,1)", fill: "forwards" });
+    f.anims = [a1, a2];
+    a2.onfinish = function () {
+      f.bottom.textContent = value;
+      f.root.classList.remove("flipping");
+      f.anims.forEach(function (a) { a.cancel(); }); f.anims = [];
+    };
+  }
   function tickCountdown() {
     var now = Date.now(), diff = start - now;
     if (diff <= 0) {
       $("#count-label").textContent = now < start + 3 * 864e5 ? "Cuộc thi đang diễn ra tại Kon Tum" : "Cuộc thi đã khép lại — hẹn gặp mùa sau";
-      ["cd-d", "cd-h", "cd-m", "cd-s"].forEach(function (id) { $("#" + id).textContent = "0"; });
+      ["d", "h", "m", "s"].forEach(function (u) { setFlip(u, "00"); });
     } else {
       var s = Math.floor(diff / 1000);
-      $("#cd-d").textContent = Math.floor(s / 86400);
-      $("#cd-h").textContent = pad(Math.floor(s % 86400 / 3600));
-      $("#cd-m").textContent = pad(Math.floor(s % 3600 / 60));
-      $("#cd-s").textContent = pad(s % 60);
+      setFlip("d", pad(Math.floor(s / 86400)));
+      setFlip("h", pad(Math.floor(s % 86400 / 3600)));
+      setFlip("m", pad(Math.floor(s % 3600 / 60)));
+      setFlip("s", pad(s % 60));
     }
     var today = new Date(); today.setHours(0, 0, 0, 0);
     var next = null;
@@ -159,13 +203,20 @@
   }
   var dayTabs = $("#day-tabs"), dayPanel = $("#day-panel");
   dayTabs.innerHTML = D.days.map(function (d, i) {
-    var f = fmtDay(d.date);
-    return '<button type="button" class="day-tab" role="tab" data-day="' + i + '" aria-selected="' + (i === 0) + '">' +
-      "<small>" + f.wd + "</small><strong>" + f.dm + "/2027</strong></button>";
+    var f = fmtDay(d.date), p = d.date.split("-");
+    return '<button type="button" class="day-tab" role="tab" data-day="' + i + '" aria-selected="' + (i === 0) + '" aria-label="' + f.full + '">' +
+      '<span class="day-tab-rings" aria-hidden="true"></span>' +
+      "<small>" + f.wd + "</small><strong>" + (+p[2]) + '</strong><span class="day-tab-month">tháng ' + (+p[1]) + "/" + p[0] + "</span></button>";
   }).join("");
   function showDay(i) {
     $$(".day-tab", dayTabs).forEach(function (t, j) { t.setAttribute("aria-selected", String(i === j)); });
-    var d = D.days[i], f = fmtDay(d.date), html = "<h3>" + f.full + "</h3>";
+    var d = D.days[i], f = fmtDay(d.date), p = d.date.split("-");
+    var hasSessions = d.sessions && d.sessions.length;
+    var html = '<div class="day-head"><div class="day-date-block" aria-hidden="true"><strong>' + (+p[2]) +
+      "</strong><span>/" + p[1] + "/" + p[0] + '</span></div><div class="day-head-text"><h3>' + f.full + "</h3>" +
+      '<p class="day-head-sub">Trường THCS THSP Lý Tự Trọng · phường Kon Tum</p></div>' +
+      (hasSessions ? '<span class="day-stamp ok">Đã có lịch</span>' : '<span class="day-stamp">Chờ chương trình<br>chính thức</span>') +
+      "</div>";
     if (d.sessions && d.sessions.length) {
       html += d.sessions.map(function (s) {
         return '<div class="session"><time>' + esc(s.time) + "</time><div><strong>" + esc(s.title) + "</strong>" +
@@ -179,6 +230,7 @@
         '<p class="muted">Hội thảo STEM tích hợp tại Nhà đa năng dành cho giáo viên các đoàn. Học sinh có mặt tại gian trưng bày trong giờ chấm theo lịch sẽ công bố.</p>';
     }
     dayPanel.innerHTML = html;
+    dayPanel.classList.remove("panel-in"); void dayPanel.offsetWidth; dayPanel.classList.add("panel-in");
   }
   dayTabs.addEventListener("click", function (e) {
     var t = e.target.closest(".day-tab"); if (t) showDay(+t.getAttribute("data-day"));
@@ -210,13 +262,17 @@
     toast("Đã tải file lịch — mở file để thêm vào lịch điện thoại.");
   }
   var today0 = new Date(); today0.setHours(0, 0, 0, 0);
+  var nextIdx = -1;
+  D.milestones.forEach(function (m, i) {
+    if (nextIdx < 0 && new Date((m.end || m.date) + "T23:59:59+07:00").getTime() >= today0.getTime()) nextIdx = i;
+  });
   $("#timeline").innerHTML = D.milestones.map(function (m, i) {
     var end = new Date((m.end || m.date) + "T23:59:59+07:00").getTime();
     var past = end < today0.getTime();
     var days = Math.ceil((new Date(m.date + "T00:00:00+07:00").getTime() - today0.getTime()) / 864e5);
     var state = past ? "Đã qua" : days <= 0 ? "Đang diễn ra" : days === 1 ? "Ngày mai" : "Còn " + days + " ngày";
-    return '<li class="' + (m.hot ? "hot " : "") + (past ? "past" : "") + '">' +
-      '<span class="tl-dot">' + icon(m.icon) + "</span>" +
+    return '<li class="' + (m.hot ? "hot " : "") + (past ? "past " : "") + (i === nextIdx ? "next" : "") + '">' +
+      '<span class="tl-dot">' + (past ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg>' : icon(m.icon)) + "</span>" +
       '<div class="tl-body"><span class="when">' + esc(m.label) + '</span><span class="what">' + esc(m.title) + "</span>" +
       '<span class="tl-state' + (!past && days <= 3 ? " soon" : "") + '">' + state + "</span>" +
       '<button type="button" class="ics-btn" data-ics="' + i + '">Thêm vào lịch</button></div></li>';
